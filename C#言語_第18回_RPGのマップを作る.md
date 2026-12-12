@@ -1435,10 +1435,10 @@ RPGでは「キーが押されている」だけでなく「キーが押され�
 プログラムが書けたら、`>FantasyRPG`ボタンをクリックしてアプリを実行してください。<br>
 広いマップが表示されたら成功です。
 
-<div align="center"><img alt="" width="40%" src="images/18_map_scene_load_map.png" /></div>
+<div align="center"><img alt="" width="35%" src="images/18_map_scene_load_map.png" /></div>
 
 <pre class="tnmai_assignment">
-<strong>【課題03 マップを作る】</strong>
+<strong>【冬休み課題 マップを作る】</strong>
 以下のURLから「マップデータを作る手順.pdf」をダウンロードし、マップを作成しなさい
 <code>github.com/tn-mai/CSharp2026</code>
 </pre>
