@@ -654,6 +654,7 @@ b.Method();
 +        newScene.Init(this);              // 新しいシーンを初期化
 +        sceneList.Add(newScene);          // 新しいシーンをシーンリストに追加
 +        sceneCommand = SceneCommand.None; // 「命令なし」に設定
++        newScene = null;                  // 新しいシーンをnullに設定
 +      }
 +
        // シーンを更新する
@@ -665,10 +666,9 @@ b.Method();
 `Fomr1`クラスに次のプログラムを追加してください。
 
 ```diff
-       Pop,    // 現在のシーンを削除し、前のシーンに戻る
-     }
      SceneCommand sceneCommand = SceneCommand.None; // シーン制御命令
      Scene? newScene = null; // 新しいシーン
+     private List<Scene> sceneList = new(); // シーンのリスト
 +
 +    // シーンを切り替える
 +    internal void ChangeScene(Scene scene)
@@ -927,7 +927,7 @@ RPGでは「キーが押されている」だけでなく「キーが押され�
 `ChangeScene`メソッドの下に、次のプログラムを追加してください。
 
 ```diff
-     public void ChangeScene(Scene.Scene scene)
+     public void ChangeScene(Scene scene)
      {
        nextScene = scene;
        sceneCommand = SceneCommand.Change;
@@ -945,8 +945,8 @@ RPGでは「キーが押されている」だけでなく「キーが押され�
 +      return keyStateList[key];
 +    } // GetKey メソッドブロックの終わり
 
-     // フォームを初期化する
-     public bool Init()
+     // コンストラクタ
+     public Form1()
 ```
 
 作成したキー状態を調べるメソッドを使って、シーンを切り替えてみましょう。<br>
@@ -1416,8 +1416,8 @@ RPGでは「キーが押されている」だけでなく「キーが押され�
 ```diff
        // マップを描く
        g.CompositingMode = CompositingMode.SourceCopy; // 高速化のため透過処理無効
--      int endY = map.GetLength(0);
--      int endX = map.GetLength(1);
+-      int endY = tileMap.GetLength(0);
+-      int endX = tileMap.GetLength(1);
 +      int endY = form.Map.TileMap.GetLength(0);
 +      int endX = form.Map.TileMap.GetLength(1);
        int basePosX = Form1.RenderWidth / 2 - (int)form.HeroChara.X; // キャラ相対座標X
@@ -1426,7 +1426,7 @@ RPGでは「キーが押されている」だけでなく「キーが押され�
        {
          for (int x = 0; x < endX; x++)
          {
--          int id = map[y, x];
+-          int id = tileMap[y, x];
 +          int id = form.Map.TileMap[y, x];
            Rectangle destRect = new(x * 64 + basePosX, y * 64 + basePosY, 64, 64);
            Rectangle srcRect = new((id % 16) * 16, (id / 16) * 16, 16, 16);
