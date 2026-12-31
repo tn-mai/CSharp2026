@@ -4,27 +4,29 @@
 
 ## キーポイント
 
-* 
-* 
-* 
-* 
+* リストに前のシーンを残しておくと、簡単に前のシーンに戻れる
+* 戦闘中だけ必要なデータは、戦闘専用のクラスに分ける
+* シーン内部の「進行状態」は、`enum`で表現するとよい
+* `変数名?.メソッド名()`のように書くと、「変数が`null`ではない場合だけメソッドを実行」できる
 
 &emsp;1回目: シーン管理システム、タイトル表示、マップ表示、マップ読み込み<br>
 &emsp;2回目: 進入禁止タイル、NPC表示、テキストウィンドウ、会話スクリプト、マップ遷移命令<br>
-&emsp;**今回: 戦闘、コマンドウィンドウ、魔法**<br>
+&emsp;**今回: 戦闘、コマンドウィンドウ、魔法、道具**<br>
 &emsp;4回目: 所持金判定命令、所持金増減命令、回復命令、ショップ命令、武器と防具、メニューウィンドウ<br>
-&emsp;5回目: レベルアップ、ステータス表示、フラグ制御、セーブとロード、アイテム命令、宝箱、NPC移動命令、タイル命令、敵遭遇命令
+&emsp;5回目: レベルアップ、ステータス表示、フラグ制御、セーブとロード、NPC移動命令、タイル命令、敵遭遇命令
 
 ## 1 戦闘シーンを作る
 
 ### 1.1 別のシーンを実行し、元のシーンに戻る機能を作る
 
-ロールプレイングゲームといえば、マップ以外に戦闘シーンも必要でしょう。<br>
-戦闘シーンは、マップシーンから遷移(せんい)します。そして、戦闘が終わったらマップシーンに戻ります。<br>
-まずは、「一時的に別のシーンを実行し、終わったら元のシーンに戻る」機能を作ります。
+ロールプレイングゲームといえば、マップ以外に「戦闘シーン」も必要でしょう。<br>
+戦闘シーンは、マップシーンの上に表示します。そして、戦闘が終わったらマップシーンに戻ります。<br>
+そのために、以下のメソッドを作ります。
 
-「一時的に別のシーンを実行する」メソッドの名前は`PushScene`(プッシュ・シーン、「シーンを押し込む」という意味)とします。
-「元のシーンに戻る」メソッドの名前は`PopScene`(ポップ・シーン、「シーンを取り出す」という意味)とします。
+* 「一時的に別のシーンを実行する」メソッド。<br>名前は`PushScene`(プッシュ・シーン、「シーンを押し込む」という意味)とする。
+* 「元のシーンに戻る」メソッド。<br>名前は`PopScene`(ポップ・シーン、「シーンを取り出す」という意味)とする。
+
+<div style="page-break-after: always"></div>
 
 `Form1`を開き、`ChangeScene`メソッドの下に、`PushScene`と`PopScene`を追加してください。
 
@@ -51,11 +53,10 @@
      public bool GetKeyDown(int key)
 ```
 
-追加したメソッドは、シーンコマンドを設定するだけです。実際のシーンの追加と削除は`Tick`メソッドで行います。<br>
+作成したメソッドでは、シーンコマンドを設定します。実際のシーンの追加と削除は`Tick`メソッドで行います。<br>
 `Tick`メソッドにある`Change`コマンド用if文の下に、以下の２つのelse if文を追加してください。
 
 ```diff
-         newScene.Init(this);              // 新しいシーンを初期化
          sceneList.Add(newScene);          // 新しいシーンをシーンリストに追加
          sceneCommand = SceneCommand.None; // 「命令なし」に設定
          newScene = null;                  // 新しいシーンをnullに設定
@@ -80,13 +81,9 @@
        for (int a = 1; a < 255; a++)
 ```
 
-これらメソッドの使いかたは、まずマップシーンが`PushScene`メソッドを使って、戦闘シーンを追加します。<br>
-そして、戦闘が終わると、戦闘シーンが`PopScene`メソッドを実行します。<br>
-すると、戦闘シーンが削除されてマップシーンに戻ります。
-
 ### 1.2 BattleSceneクラスを追加する
 
-それでは、戦闘シーンを作りましょう。クラス名は`BattleScene`(バトル・シーン)とします。<br>
+それでは、「戦闘シーン」を作りましょう。クラス名は`BattleScene`(バトル・シーン)とします。<br>
 以下の手順にしたがって、`BattleScene.cs`を追加してください。
 
 > 1. ソリューションエクスプローラーのプロジェクト名(今回の場合は`FantasyRPG`)を右クリック
@@ -179,8 +176,6 @@
  } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-今は、モンスターを表示するだけですが、とりあえず使える`BattleScene`クラスができました。
-
 ### 1.3 モンスターとの遭遇
 
 作成した`BattleScene`クラスを、マップシーンから呼び出しましょう。<br>
@@ -237,6 +232,12 @@
 
 <div align="center"><img alt="" width="40%" src="images/20_battle_scene_0.png" /></div>
 
+<pre class="tnmai_assignment">
+<strong>【課題01 次の遭遇距離を短くする】</strong>
+戦闘の動作をチェックするには、次の遭遇距離の最大値<code>800</code>ドットは長過ぎるようです。
+<code>400</code>ドットに減らしてください。
+</pre>
+
 ### 1.4 モンスターのデータを作る
 
 戦闘シーンを作るために、「モンスターのデータ」と「勇者のデータ」を準備します。<br>
@@ -252,8 +253,11 @@
 * `Defense`(ディフェンス): 防御力、勇者から受けるダメージを軽減する
 * `Agility`(アジリティ): 敏捷性、高いと攻撃の命中率、回避率が上がる
 
-モンスターは何種類もあるので、基本データだけのクラスと、戦闘用のデータを持つクラスに分けます。
-まずモンスターの「基本データ」を作りましょう。クラス名は`MonsterData`(モンスター・データ)とします。<br>
+モンスターは何種類もあるので、「基本データ」だけのクラスと、「戦闘用データ」を持つクラスに分けます。
+
+<div style="page-break-after: always"></div>
+
+まず「基本データ」クラスを作りましょう。クラス名は`MonsterData`(モンスター・データ)とします。<br>
 1.2節を参考に、プロジェクトに`MonsterData.cs`というファイルを追加してください。<br>
 追加した`MonsterData.cs`を開き、プログラムを次のように変更してください。
 
@@ -303,8 +307,7 @@
  } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-種類の違うモンスターは、モンスターデータの配列によって管理します。<br>
-`MonsterData`クラスに次のプログラムを追加してください。
+種類の違うモンスターは、配列によって管理します。`MonsterData`クラスに次のプログラムを追加してください。
 
 ```diff
      public int Attack;   // 攻撃力
@@ -321,7 +324,6 @@
 
      // コンストラクタ
      public MonsterData(string name, string image,
-       int hp, int mp, int att, int def, int agi)
 ```
 
 次に、戦闘用のクラスを作ります。クラス名は`Monster`(モンスター)とします。<br>
@@ -357,8 +359,8 @@
 +} // FantasyRPG 名前空間ブロックの終わり
 ```
 
-`Monster`クラスは、基本データに加えて、戦闘中にしか使わない現在HP、現在MP、画像の３つを持ちます。<br>
-コンストラクタでは基本データを設定し、画像を読み込み、現在HPと現在MPに最大Hpと最大MPをコピーします。<br>
+`Monster`クラスは、基本データに加えて、戦闘中だけ必要な現在HP、現在MP、画像の３つを持ちます。<br>
+コンストラクタでは基本データを設定し、画像を読み込み、現在HPと現在MPを設定します。<br>
 設定する基本データの種類は、パラメータ`monsterNumber`(モンスター・ナンバー)で指定します。
 
 ### 1.5 戦闘シーンにモンスターデータを追加する
@@ -410,6 +412,12 @@
 何度かモンスターと遭遇してみて、スライム以外のモンスターが出現したら成功です。
 
 <div align="center"><img alt="" width="40%" src="images/20_battle_scene_1.png" /></div>
+
+<pre class="tnmai_assignment">
+<strong>【課題02 モンスターデータを増やす】</strong>
+<code>assets/iamges/monster</code>フォルダの画像を使って、３体のモンスターデータを追加しなさい。
+モンスターリストが「弱い順」になるように、すぐ上のモンスターより少し強いパラメータを設定すること。
+</pre>
 
 ### 1.6 勇者のデータを作る
 
@@ -485,12 +493,13 @@ RPGのキャラクターの能力はゲームによって異なりますが、�
 * 戦闘終了
 
 これらの状態を`enum`型であらわすことにします。名前は`State`(ステート、「状態」という意味)とします。<br>
-ただし、「戦闘開始」状態は、戦闘シーンの初期化のときに完了するので定義しません。<br>
+ただし、「戦闘開始」状態は、戦闘シーンの初期化のときに完了するので定義しません。
+
+<div style="page-break-after: always"></div>
+
 `BattleScene.cs`を開き、`State`列挙型と、状態をあらわす変数を追加してください。
 
 ```diff
-   internal class BattleScene : Scene
-   {
      private Monster monster = null !;
      private TextWindow textWindow = null !;
 +
@@ -507,11 +516,9 @@ RPGのキャラクターの能力はゲームによって異なりますが、�
      public override void Init(Form1 form)
 ```
 
-次に、if文を使って、進行状態ごとにプログラムを分けます。<br>
-`Update`メソッドに、次のif else文を追加してください。
+次に、if文を使って進行状態ごとにプログラムを分けます。`Update`メソッドに次のif else文を追加してください。
 
 ```diff
-       textWindow.Update(form, deltaTime);
        if (textWindow.IsFinished == false)
        {
          return;
@@ -537,7 +544,7 @@ RPGのキャラクターの能力はゲームによって異なりますが、�
      public override void Draw(Form1 form, Graphics g)
 ```
 
-「元のシーンに戻る」プログラムは、戦闘終了状態でそのまま使うことにしました。
+「元のシーンに戻る」プログラムは、そのまま戦闘終了状態で利用しています。
 
 ### 1.8 勇者の行動プログラムを描く
 
@@ -586,6 +593,8 @@ HPが残っている場合はモンスターを攻撃します。<br>
 `NextSingle`は0.0～1.0の範囲でランダムな浮動小数点型の値を返します。<br>
 そこで、`NextSingle`の結果に0.5を足すことで、0.5～1.5の範囲を作っています。
 
+<div style="page-break-after: always"></div>
+
 ### 1.9 モンスターの行動プログラムを書く
 
 続いて、「モンスターの行動」状態を書きます。<br>
@@ -611,11 +620,6 @@ HPが残っている場合はモンスターを攻撃します。<br>
 +          textWindow.SetText(monster.Data.Name + "の攻撃！"
 +            + form.Hero.Name + "は" + damage + "のダメージを受けた！");
 +        }
-+        else
-+        {
-+          textWindow.SetText(monster.Data.Name + "の攻撃！しかし"
-+            + form.Hero.Name + "には効かなかった！");
-+        }
 +        state = State.HeroAction; // 勇者のターンに戻る
        }
        else
@@ -632,6 +636,39 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 戦闘が始まるとテキストが連続的に表示され、最終的に戦闘が終了できたら成功です。
 
 <div align="center"><img alt="" width="40%" src="images/20_battle_scene_2.png" /></div>
+
+<pre class="tnmai_assignment">
+<strong>【課題03 モンスターがダメージを与えられない場合】</strong>
+「モンスターのターン」に、「<code>damage</code>が<code>0</code>以下」の場合に、以下の文章を表示するelse句を
+追加しなさい。
+
+  monster.Data.Name + "の攻撃！しかし" + form.Hero.Name + "には効かなかった！"  
+</pre>
+
+### 1.10 勇者が倒れたらタイトルに戻す
+
+勇者のHPが`0`以下になったら、タイトル画面に戻るようにしましょう。`MapScene.cs`を開き、<br>
+`Update`メソッドにある「遭遇判定」のifブロックの下に、次のプログラムを追加してください。
+
+```diff
+         form.EncounterDistance = form.Rand.Next(200, 800); // 次の遭遇距離を設定
+         form.PushScene(new BattleScene());
+       }
+     } // 遭遇判定のifブロックの終わり
++
++    // 勇者が死んでいたらタイトルに戻る
++    if (form.Hero.Hp <= 0)
++    {
++      form.ChangeScene(new TitleScene());
++      return;
++    }
+
+     // NPCを更新する
+     for (int a = 0; a < form.Map.NpcList.Count; a++)
+```
+
+プログラムが書けたら`>FantasyRPG`ボタンをクリックして、アプリを実行してください。<br>
+勇者が死んでしまったあとに`Enter`キーを押して、タイトル画面に戻れたら成功です。
 
 <div style="page-break-after: always"></div>
 
@@ -681,7 +718,6 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 >`Blink`(ブリンク)は「点滅」という意味です。
 
 コマンドウィンドウは、最初に項目を指定し、項目が選択された時点で処理完了とします。<br>
-項目の設定は最初だけなので、コンストラクタで設定しましょう。<br>
 `CommandWindow`クラスにコンストラクタを追加してください。
 
 ```diff
@@ -703,14 +739,13 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 
 ### 2.2 コマンドウィンドウの更新メソッドを作る
 
-次にウィンドウの更新メソッドを作ります。名前は`Update`とします。<br>
-`Update`メソッドでは、以下の処理を行います。
+次に、以下の処理を行う「ウィンドウの更新メソッド」を作ります。
 
 * カーソル点滅タイマーの更新
 * 項目の決定
 * キー入力を調べて選択項目の位置を変更
 
-まずは、カーソル点滅タイマーの更新を行います。<br>
+メソッド名は`Update`とし、以下の処理を行います。まずは、カーソル点滅タイマーを更新しましょう。<br>
 点滅間隔は秒間２回くらいがちょうどよいので、0.5秒でタイマーをループさせます。<br>
 コンストラクタブロックの下に、`Update`メソッドを追加してください。
 
@@ -775,11 +810,12 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
  } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-次に、キー入力を調べてカーソルの位置を変更します。<br>
-表とカーソルの位置を計算するプログラムの下に、次のプログラムを追加してください。
+<div style="page-break-after: always"></div>
+
+それから、キー入力を調べてカーソルの位置を変更します。<br>
+カーソルの縦と横の位置を計算するプログラムの下に、次のプログラムを追加してください。
 
 ```diff
-       int tableHeight = Table.GetLength(0); // 表の高さ
        int tableWidth = Table.GetLength(1);  // 表の幅
        int cursorY = Index / tableWidth;     // カーソルの縦の位置
        int cursorX = Index % tableWidth;     // カーソルの横の位置
@@ -805,14 +841,12 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +      }
      } // Update メソッドブロックの終わり
    } // CommandWindow 型ブロックの終わり
- } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-カーソル位置を変えるときは、高さまたは幅で割ったあまりを計算します。<br>
-これによって、カーソルが上下左右にループ移動します。
+カーソル位置を変えるときは、高さ、または幅で割ったあまりを計算します。<br>
+これによって、カーソルを上下左右にループ移動させられます。
 
-ところで、カーソルが消えているときに移動すると、移動したことが分かりません。<br>
-そこで、カーソルが移動した場合はカーソルの点滅状態を変更し、すぐに表示します。<br>
+次に、「カーソルが移動した場合」は、 **移動先が分かるように** カーソルをすぐに表示します。<br>
 カーソル位置を更新するプログラムの下に、次のプログラムを追加してください。
 
 ```diff
@@ -830,7 +864,6 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +      }
      } // Update メソッドブロックの終わり
    } // CommandWindow 型ブロックの終わり
- } // FantasyRPG 名前空間ブロックの終わり
 ```
 
 ### 2.3 コマンドウィンドウを描くメソッドを作る
@@ -851,7 +884,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +      // ウィンドウを描く
 +      int tableHeight = Table.GetLength(0); // 表の高さ
 +      int tableWidth = Table.GetLength(1);  // 表の幅
-+      Rectangle rect = new(X, Y, Width * tableWidth, form.FontText.Height * tableHeight);
++      Rectangle rect =
++        new(X, Y, Width * tableWidth, form.FontText.Height * tableHeight);
 +      g.FillRectangle(new SolidBrush(Color.DarkBlue), rect);
 +      g.DrawRectangle(new Pen(Color.LightBlue, 4), rect);
 +    } // Draw メソッドブロックの終わり
@@ -859,17 +893,18 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
  } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-ここはテキストウィンドウとほぼ同じで、`FillRectangle`と`DrawRectangle`の２つのメソッド使います。<br>
-次に項目を描きます。項目は二次元配列、つまり表なので、縦と横の２重のfor文で描きます。<br>
+ここはテキストウィンドウとほぼ同じで、`FillRectangle`と`DrawRectangle`の２つのメソッド使います。
+
+次に項目を描きます。項目は **二次元配列なので、縦と横の２重のfor文** で描きます。<br>
 ウィンドウを各プログラムの下に、次のプログラムを追加してください。
 
 ```diff
-       Rectangle rect = new(X, Y, Width * tableWidth, form.FontText.Height * tableHeight);
+         new(X, Y, Width * tableWidth, form.FontText.Height * tableHeight);
        g.FillRectangle(new SolidBrush(Color.DarkBlue), rect);
        g.DrawRectangle(new Pen(Color.White, 4), rect);
 +
 +      // 項目を描く
-+      int cursorWidth = TextRenderer.MeasureText(">", form.FontText).Width; // カーソル文字の幅
++      int cursorWidth = 40; // カーソル文字の幅
 +      Point pt = new(X + cursorWidth, Y); // 最初の項目の位置(ウィンドウ左上)
 +      for (int y = 0; y < tableHeight; y++)
 +      {
@@ -885,9 +920,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
    } // CommandWindow 型ブロックの終わり
 ```
 
-最後にカーソルを描きます。<br>
-カーソルはタイマーが0.0～0.25秒の間だけ表示します。0.25～0.5秒の間は非表示になります。
-項目を描くプログラムの下に、次のプログラムを追加してください。
+最後に、カーソルを描きます。カーソルはタイマーが0.0～0.25秒の間だけ表示します。<br>
+0.25～0.5秒の間は非表示になります。項目を描くプログラムの下に、次のプログラムを追加してください。
 
 ```diff
          pt.X = X + cursorWidth; // 表示位置左端に戻す
@@ -899,8 +933,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +      {
 +        int cursorY = Index / tableWidth;
 +        int cursorX = Index % tableWidth;
-+        TextRenderer.DrawText(g, ">", form.FontText,
-+          new Point(X + Width * cursorX, Y + form.FontText.Height * cursorY), Color.White);
++        TextRenderer.DrawText(g, ">", form.FontText, new Point(X + Width * cursorX,
++          Y + form.FontText.Height * cursorY), Color.White);
 +      }
      } // Draw メソッドブロックの終わり
    } // CommandWindow 型ブロックの終わり
@@ -923,6 +957,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
      private enum State
 ```
 
+<div style="page-break-after: always"></div>
+
 コマンドウィンドウは表示しない状態もあり得るため、型に`?`記号を付けて「ヌル許容型」にしています。<br>
 次に、コマンドウィンドウを更新します。`Update`メソッドに、次のプログラムを追加してください。
 
@@ -938,9 +974,9 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
        if (state == State.HeroAction)
 ```
 
-`commandWindow?.Update`の部分に出てくる`?`記号は「ヌル解決演算子」といいます。<br>
-これは、演算子の左辺(上記の場合は`commandWindow`変数)が「`null`じゃない場合」のみ、右辺のメソッドを実行する機能です。<br>
-左辺が`null`の場合、右辺は無視されます(何も実行されません)。
+`commandWindow?.Update`の部分に出てくる`?`記号は **ヌル解決演算子** といいます。<br>
+これは、演算子の左辺(上記の場合は`commandWindow`変数)が「`null`じゃない場合」に限り、<br>
+右辺のメソッドを実行する機能です。左辺が`null`の場合、右辺は無視されます(何も実行されません)。
 
 次に、コマンドウィンドウを表示し、選択結果に応じて勇者の行動を変更します。<br>
 `HeroAction`状態のifブロックに、次のプログラムを追加してください。
@@ -999,19 +1035,20 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 
 <div align="center"><img alt="" width="40%" src="images/20_battle_scene_3.png" /></div>
 
-### 2.5 魔法データリストを作る
+### 2.5 魔法データを作る
 
 続いて、魔法コマンドを使えるようにしましょう。これは以下の手順で行います。
 
-> 1. 「魔法データ」のリストを作る
-> 2. 勇者クラスに「現在使える魔法」のリストを追加する
-> 3. 戦闘シーンに「魔法を使う」状態を追加する
-> 4. 戦闘シーンに「魔法選択ウィンドウ」を表示する
-> 5. 戦闘シーンに魔法を使う処理を追加する
+> 1. 「魔法データ」クラスを作る
+> 2. 魔法の「効果の種類」をあらわす列挙型を作る
+> 3. 勇者クラスに「使える魔法のリスト」を追加する
+> 4. 戦闘シーンに「魔法を使う」状態を追加する
+> 5. 戦闘シーンに「魔法選択ウィンドウ」を表示する
+> 6. 戦闘シーンに魔法を使う処理を追加する
 
-まずは「魔法データ」のリストを作りましょう。<br>
-そのために、新しい`MagicData`(マジック・データ)クラスを作ります。<br>
-プロジェクトに`MagicData.cs`というファイルを追加してください。<br>
+まずは「魔法データ」をあらわす`MagicData`(マジック・データ)クラスを作ります。<br>
+プロジェクトに`MagicData.cs`というファイルを追加してください。
+
 追加した`MagicData.cs`を開き、プログラムを次のように変えてください。
 
 ```diff
@@ -1042,8 +1079,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +    // 魔法データのリスト
 +    public static readonly MagicData[] List =
 +    {
-+      new("キュア", 3, EffectType.Healing, 20, 3),
-+      new("マジックアロー", 2, EffectType.Damage, 15, 4),
++      new("ヒール", 3, EffectType.Healing, 20, 3),
++      new("マジックアロー", 2, EffectType.Damage, 12, 4),
 +    };
 +
 +    // コンストラクタ
@@ -1055,14 +1092,18 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +      Power = power;
 +      Level = level;
 +    } // コンストラクタブロックの終わり
-+  } // Magic 型ブロックの終わり
-+} // FantasyRPG 名前空間ブロックの終わり
+   } // Magic 型ブロックの終わり
+ } // FantasyRPG 名前空間ブロックの終わり
 ```
 
-### 2.6 現在使える魔法リストを作る
+これで、「魔法データ」クラスは完成です。
 
-次に、勇者クラスに「現在使える魔法のリスト」を追加します。<br>
-魔法リストの名前は`MagicList`(マジック・リスト)とします。`Hero.cs`を開き、次のプログラムを追加してください。
+<div style="page-break-after: always"></div>
+
+### 2.6 使える魔法リストを作る
+
+次に、勇者クラスに「使える魔法のリスト」を追加します。変数名は`MagicList`(マジック・リスト)とします。<br>
+`Hero.cs`を開き、次のプログラムを追加してください。
 
 ```diff
      public int Vitality = 5;     // バイタリティ(耐久力)
@@ -1076,8 +1117,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 とりあえず、魔法を２つ追加しましょう。`Form1`を開き、`Init`メソッドに次のプログラムを追加してください。
 
 ```diff
-         { new(0,32, 16, 16), new(16,32, 16, 16), new(32,32, 16, 16), new(16,32, 16, 16) }, // 右
-         { new(0,48, 16, 16), new(16,48, 16, 16), new(32,48, 16, 16), new(16,48, 16, 16) }, // 上
+         { new(0,32,16,16), new(16,32,16,16), new(32,32,16,16), new(16,32,16,16) }, // 右
+         { new(0,48,16,16), new(16,48,16,16), new(32,48,16,16), new(16,48,16,16) }, // 上
        };
        HeroChara = new(0, 0, animeRect, 6);
 +      Hero.MagicList.Add(MagicData.List[0]);
@@ -1205,7 +1246,7 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
        // モンスターの行動
 ```
 
-次に、選択された番号から魔法データを取得し、勇者のMPが足りているか調べます。<br>
+続いて、選択された番号から魔法データを取得し、勇者のMPが足りているか調べます。<br>
 「魔法選択完了待ち」のifブロックの下に、次のプログラムを追加してください。
 
 ```diff
@@ -1260,18 +1301,23 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
      }
 ```
 
-魔法はMPを消費するので、効果が安定しないと使いにいです。そこで、ランダムの影響を0.5倍にしています。<br>
+魔法はMPを消費するので、効果が安定しないと使いにくいです。そこで、ランダムの影響を0.5倍にしています。<br>
 プログラムが書けたら`>FantasyRPG`ボタンをクリックして、アプリを実行してください。<br>
 魔法コマンドを選ぶと魔法選択ウィンドウが表示され、選んだ魔法が使えたら成功です。
 
 <div align="center"><img alt="" width="40%" src="images/20_magic_0.png" /></div>
 
+<pre class="tnmai_assignment">
+<strong>【課題04 魔法を増やす】</strong>
+魔法データのリストに、以下の魔法を追加しなさい。
+  - 名前=グレートヒール 消費MP=10 種類=Healing 効果量=70 習得レベル=15
+  - 名前=ライトニング 消費MP=5 種類=Damage 効果量=60 習得レベル=17
+</pre>
+
 ### 2.9 コマンドをキャンセルできるようにする
 
 間違えて魔法コマンドを選んでしまうと、「コマンド選択」に戻れません。戻れないのは不便です。<br>
-そこで、`CommandWindow`クラスに、「バックスペース」キーを押すとコマンド選択に戻る機能を付けましょう。<br>
-ただ、同じ`CommandWindow`を使う「コマンド選択」には戻り先がありません。<br>
-そこで、  **キャンセルの可否を選べる** ようにします。
+そこで、`CommandWindow`クラスに、 **バックスペースキーを押すとコマンド選択に戻る機能** を付けましょう。
 
 まず、コマンドウィンドウにキャンセルの可否をあらわす`CanCancel`(キャン・キャンセル、「キャンセルできるか？」という意味)変数を追加します。
 `CommandWindow.cs`を開き、次のプログラムを追加してください。
@@ -1284,6 +1330,8 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
      public string[,] Table = null !; // 表示するコマンドの表
      public int Index = 0;            // 選択されているコマンドの番号
 ```
+
+<div style="page-break-after: always"></div>
 
 次に、キャンセル操作を追加します。<br>
 `Update`メソッドにあるEnterキーを判定するifブロックの下に、次のプログラムを追加してください。
@@ -1305,7 +1353,6 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 +
      // 表の大きさと選択カーソルの位置を計算
      int tableHeight = Table.GetLength(0); // 表の高さ
-     int tableWidth = Table.GetLength(1);  // 表の幅
 ```
 
 これでキャンセル操作が可能になりました。次に、魔法選択ウィンドウをキャンセル可能にします。<br>
@@ -1347,9 +1394,186 @@ HPが残っている場合は勇者を攻撃します。ダメージ計算式は
 プログラムが書けたら`>FantasyRPG`ボタンをクリックして、アプリを実行してください。<br>
 魔法選択ウィンドウが表示されたとき、バックスペースキーでコマンド選択に戻れたら成功です。
 
+### 2.10 アイテムデータを作る
 
+魔法の次は、アイテムを使えるようにしましょう。手順は「魔法を使う」場合とほぼ同じです。
 
+まずは「アイテムデータ」をあらわす`ItemData`(アイテム)クラスを作ります。<br>
+プロジェクトに`ItemData.cs`というファイルを追加してください。<br>
+追加した`ItemData.cs`を開き、プログラムを次のように変えてください。
 
+```diff
+ using System.Text;
+ using System.Threading.Tasks;
+
+ namespace FantasyRPG
+ {
++  // アイテムデータ
+   internal class ItemData
+   {
+-  }
+-}
++    public string Name;     // アイテム名
++    public int Price;       // 価格
++    public EffectType Type; // 効果の種類
++    public int Power;       // 効果量
++
++    // アイテムデータのリスト
++    public static readonly ItemData[] List =
++    {
++      new("薬草", 10, EffectType.Healing, 30),
++      new("魔法の矢の巻物", 30, EffectType.Damage, 15),
++    };
++
++    // コンストラクタ
++    public ItemData(string name, int price, EffectType type, int power)
++    {
++      Name = name;
++      Price = price;
++      Type = type;
++      Power = power;
++    } // コンストラクタブロックの終わり
++  } // Item 型ブロックの終わり
++} // FantasyRPG 名前空間ブロックの終わり
+```
+
+<pre class="tnmai_assignment">
+<strong>【課題05 所持アイテムのリストを作る】</strong>
+2.6節を参考に、<code>Hero</code>クラスに「所持アイテムのリスト」を追加しなさい。
+変数名は<code>ItemList</code>(アイテム・リスト)とすること。
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題06 所持アイテムを追加する】</strong>
+2.6節を参考に、<code>Form1</code>クラスの<code>Init</code>メソッドに、
+「勇者のアイテムリストに0番と1番のアイテムを追加(<code>Add</code>)する」プログラムを追加しなさい。
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題07 「アイテムを使う」列挙値を追加する】</strong>
+2.7節を参考に、<code>BattleScene</code>クラスの<code>State</code>列挙型に、
+<code>UseItem</code>(ユーズ・アイテム、「アイテムを使う」という意味)という値を追加しなさい。
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題08 アイテムウィンドウを追加する】</strong>
+2.7節を参考に、<code>BattleScene</code>クラスに、アイテムウィンドウ用の変数を追加しなさい。
+クラスは<code>CommandWindow?</code>で、変数名は<code>itemWindow</code>(アイテム・ウィンドウ)とすること。
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題09 アイテムウィンドウを追加する】</strong>
+2.7節を参考に、<code>BattleScene</code>クラスに、アイテムウィンドウ用の変数を追加しなさい。
+  - クラスは<code>CommandWindow?</code>で、変数名は<code>itemWindow</code>(アイテム・ウィンドウ)とすること。
+  - <code>Update</code>メソッドに、<code>itemWindow</code>を更新するプログラムを追加すること。
+  - <code>Draw</code>メソッドに、<code>itemWindow</code>を描くするプログラムを追加すること。
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題10 「アイテムを使う」状態に切り替える】</strong>
+2.8節を参考にして、<code>BattleScene</code>クラスの<code>Update</code>メソッドにある「逃げる」が選択されたelse if文の
+下に、<code>commandIndex</code>が<code>3</code>の場合にアイテムウィンドウを開くプログラムを追加しなさい。
+  - <code>form.Hero.ItemList.Count</code>が<code>0</code>の場合、「道具を持っていない」と表示しコマンド選択に戻す
+  - <code>form.Hero.ItemList.Count</code>が<code>0</code>以外の場合、<code>state</code>を「アイテムを使う状態」にする
+</pre>
+
+<pre class="tnmai_assignment">
+<strong>【課題11 「アイテムを使う」状態のプログラムを書く】</strong>
+2.8節を参考にして、<code>BattleScene</code>クラスの<code>Update</code>メソッドにある「魔法を使う」状態のelse if文の
+下に、<code>state</code>が<code>State.UseItem</code>の場合に、アイテムウィンドウを開くプログラムを追加しなさい。
+  - <code>form.Hero.ItemList.Count</code>が<code>0</code>の場合、「道具を持っていない」と表示しコマンド選択に戻す
+  - <code>form.Hero.ItemList.Count</code>が<code>0</code>以外の場合、<code>state</code>を「アイテムを使う状態」にする
+</pre>
+
+### 2.11 「アイテムを使う」状態を作る
+
+次に、`UseItem`状態を処理するプログラムを書きます。<br>
+`BattleScene.cs`を開き、`Update`メソッドにある`UseMagic`状態のelse if文と、
+`MonsterAction`状態のelse if文の間に、次のプログラムを追加してください。
+
+```diff
+         monster.Hp -= value; // モンスターのHPを減らす
+       }
+ 
+       state = State.MonsterAction; // モンスターのターンに進む
+     }
++    else if (state == State.UseItem)
++    {
++      // アイテム選択ウィンドウが開いていなければ、アイテム選択ウィンドウを開く
++      if (itemWindow == null)
++      {
++        // 「所持アイテムのリスト」を「コマンドウィンドウ用の二次元配列」に変換
++        string[,] itemList = new string[form.Hero.ItemList.Count, 1];
++        for (int a = 0; a < form.Hero.ItemList.Count; a++)
++        {
++          itemList[a, 0] = form.Hero.ItemList[a].Name;
++        }
++        itemWindow = new(224, 200, 320, itemList); // アイテム選択ウィンドウを作成
++      }
++
++      // アイテムが選択されるまで待つ
++      if (itemWindow.IsFinished == false)
++      {
++        return;
++      }
++
++      state = State.MonsterAction; // モンスターのターンに進む
++    }
+     else if (state == State.MonsterAction)
+```
+
+次に、選択された番号から魔法データを取得し、勇者のMPが足りているか調べます。<br>
+「魔法選択完了待ち」のifブロックの下に、次のプログラムを追加してください。
+
+```diff
+       // アイテムが選択されるまで待つ
+       if (itemWindow.IsFinished == false)
+       {
+         return;
+       }
++
++      ItemData item = form.Hero.ItemList[itemWindow.Index]; // 選択された魔法を取得
++      form.Hero.ItemList.RemoveAt(itemWindow.Index); // アイテムを削除する
++      itemWindow = null; // 魔法選択ウィンドウを削除
+
+       state = State.MonsterAction; // モンスターのターンに進む
+     }
+```
+
+最後に、魔法を実行します。勇者のMPを減らすプログラムの下に、次のプログラムを追加してください。
+
+```diff
+       ItemData item = form.Hero.ItemList[itemWindow.Index]; // 選択された魔法を取得
+       form.Hero.ItemList.RemoveAt(itemWindow.Index); // アイテムを削除する
+       itemWindow = null; // 魔法選択ウィンドウを削除
++
++      // HP回復効果のあるアイテムが選択されたら、勇者のHPを回復する
++      if (item.Type == EffectType.Healing)
++      {
++        int value = (int)(item.Power * (form.Rand.NextSingle() * 0.5f + 0.75f));
++        value = Math.Min(value, form.Hero.MaxHp - form.Hero.Hp);
++        textWindow.SetText(
++          form.Hero.Name + "は" + item.Name + "を使った！HPが" + value + "回復した！");
++        form.Hero.Hp += value; // 勇者のHPを増やす
++      }
++      // ダメージ効果のあるアイテムが選択されたら、モンスターのHPを減らす
++      else if (item.Type == EffectType.Damage)
++      {
++        int value = (int)(item.Power * (form.Rand.NextSingle() * 0.5f + 0.75f));
++        textWindow.SetText(form.Hero.Name + "は" + item.Name + "を使った！" +
++          monster.Data.Name + "に" + value + "のダメージ！");
++        monster.Hp -= value; // モンスターのHPを減らす
++      }
+
+       state = State.MonsterAction; // モンスターのターン
+     }
+```
+
+現在のアイテムは消耗品なので、魔法と同様にランダムの影響を減らして、効果を安定させています。<br>
+プログラムが書けたら`>FantasyRPG`ボタンをクリックして、アプリを実行してください。<br>
+道具コマンドを選ぶとアイテム選択ウィンドウが表示され、選んだ道具が使えたら成功です。
+
+<div align="center"><img alt="" width="40%" src="images/20_item_0.png" /></div>
 
 
 
